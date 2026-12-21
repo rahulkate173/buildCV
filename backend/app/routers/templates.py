@@ -421,12 +421,15 @@ def _serialize_custom_template(doc: dict[str, Any], *, include_latex: bool = Fal
         "compile_error": doc.get("compile_error") or "",
         "model_used": doc.get("model_used") or "",
         "source_notes": doc.get("source_notes") or "",
+        "page_count": doc.get("page_count"),
         "created_at": created_at.isoformat() if isinstance(created_at, datetime) else created_at,
         "updated_at": updated_at.isoformat() if isinstance(updated_at, datetime) else updated_at,
     }
     if include_latex:
         payload["latex_source"] = doc.get("latex_source") or ""
         payload["sample_latex"] = doc.get("sample_latex") or ""
+        payload["analysis"] = doc.get("analysis") or ""
+        payload["differences"] = doc.get("differences") or ""
     return payload
 
 
@@ -613,6 +616,9 @@ async def generate_custom_template(
         "model_used": generated.model_used,
         "compiled_ok": generated.compiled_ok,
         "compile_error": generated.compile_error[:400] if generated.compile_error else "",
+        "analysis": str(generated.extra_notes.get("analysis") or ""),
+        "differences": str(generated.extra_notes.get("differences") or ""),
+        "page_count": generated.extra_notes.get("page_count"),
         "preview_pdf_base64": base64.b64encode(generated.pdf_bytes).decode("ascii")
         if generated.pdf_bytes
         else None,

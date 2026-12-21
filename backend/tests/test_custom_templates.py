@@ -291,3 +291,79 @@ async def test_generate_custom_template_from_screenshot_and_pdf_with_auto_repair
     assert res_pdf.status_code == 201, res_pdf.text
     assert res_pdf.json()["source_type"] == "pdf"
     assert res_pdf.json()["name"] == "PDF Imported Style"
+
+
+@pytest.mark.asyncio
+async def test_screenshot_uses_image_replication_prompt_parses_3_section_output_and_fixes_overflow(client):
+    headers = await _register_user_with_groq(client)
+    sample_pdf_1p = _make_sample_pdf_bytes()
+
+    two_page_doc = pymupdf.open()
+    two_page_doc.new_page(width=612, height=792).insert_text((48, 60), "Page 1")
+    two_page_doc.new_page(width=612, height=792).insert_text((48, 60), "Page 2 overflow")
+    sample_pdf_2p = two_page_doc.tobytes()
+
+    three_section_output = f"""
+1. The analysis
+- Page size: Letter (8.5in x 11in), 1 page, margins 0.5in all sides (estimated)
+- Column layout: Single-column
+- Fonts: Sans-serif (helvet), name 20pt bold, headings 11pt, body 10pt
+- Colors: #1D4ED8 accent, #111827 body text
+- Compiler: pdfLaTeX
+
+2. The full .tex code
+```latex
+{_VALID_LATEX}
+```
+
+3. A short list of remaining differences from the original
+- Used helvet as closest standard pdfLaTeX sans-serif match.
+""".strip()
+
+    vision_mock = AsyncMock(
+        return_value=(three_section_output, "meta-llama/llama-4-scout-17b-16e-instruct")
+    )
+    repair_mock = AsyncMock(return_value=_VALID_LATEX.replace("0.5in", "0.4in"))
+
+    with (
+        patch.object(template_generator_agent, "_invoke_groq_vision_chat", new=vision_mock),
+        patch.object(template_generator_agent, "invoke_groq_chat", new=repair_mock),
+        patch.object(
+            template_generator_agent,
+            "compile_latex_to_pdf",
+            new=AsyncMock(
+                side_effect=[
+                    (True, sample_pdf_2p, ""),
+                    (True, sample_pdf_1p, ""),
+                ]
+            ),
+        ),
+    ):
+        res = await client.post(
+            "/api/v1/templates/custom/generate",
+            headers=headers,
+            files={"file": ("uploaded_resume.png", _make_sample_png_bytes(), "image/png")},
+        )
+
+    assert res.status_code == 201, res.text
+    body = res.json()
+
+    # Verify exact prompt sections were sent to Groq vision
+    sent_system_prompt = vision_mock.call_args.args[0]
+    assert "ROLE" in sent_system_prompt
+    assert "STEP 1: ANALYZE (report this before writing code)" in sent_system_prompt
+    assert "STEP 2: WRITE THE CODE" in sent_system_prompt
+    assert "CONTENT RULES" in sent_system_prompt
+    assert "STEP 3: VERIFY" in sent_system_prompt
+    assert "1. The analysis" in sent_system_prompt
+    assert "2. The full .tex code, with no parts omitted" in sent_system_prompt
+    assert "3. A short list of remaining differences from the original" in sent_system_prompt
+
+    # Verify 3-section parsing & overflow repair worked
+    assert "Page size: Letter" in body["analysis"]
+    assert "closest standard pdfLaTeX sans-serif match" in body["differences"]
+    assert body["page_count"] == 1
+    assert body["compiled_ok"] is True
+    assert "0.4in" in body["latex_source"]
+    assert repair_mock.await_count == 1
+    assert "overflowed to 2 pages" in repair_mock.call_args.args[1]

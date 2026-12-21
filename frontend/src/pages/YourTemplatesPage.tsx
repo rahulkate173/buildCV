@@ -849,6 +849,41 @@ export default function YourTemplatesPage() {
                       )}
                     </div>
                   )}
+
+                  {(activeDetail?.analysis || activeDetail?.differences) && (
+                    <details className="mt-4 rounded-lg border border-[var(--gf-line)] bg-[var(--gf-surface)] p-3 text-xs">
+                      <summary className="cursor-pointer font-semibold text-[var(--gf-brand)] select-none">
+                        Layout Analysis &amp; Replication Notes
+                        {typeof activeDetail.page_count === 'number' && (
+                          <span className="ml-2 font-mono text-[10px] font-normal text-[var(--gf-muted)]">
+                            ({activeDetail.page_count} page{activeDetail.page_count === 1 ? '' : 's'})
+                          </span>
+                        )}
+                      </summary>
+                      <div className="mt-3 space-y-3 text-[var(--gf-text)]">
+                        {activeDetail.analysis && (
+                          <div>
+                            <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--gf-muted)] mb-1">
+                              Step 1 · Layout Analysis
+                            </div>
+                            <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[var(--gf-text)]">
+                              {activeDetail.analysis}
+                            </pre>
+                          </div>
+                        )}
+                        {activeDetail.differences && (
+                          <div>
+                            <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--gf-muted)] mb-1">
+                              Step 3 · Remaining Differences
+                            </div>
+                            <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[var(--gf-text)]">
+                              {activeDetail.differences}
+                            </pre>
+                          </div>
+                        )}
+                      </div>
+                    </details>
+                  )}
                 </div>
               </div>
             )}
