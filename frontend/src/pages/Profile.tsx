@@ -300,8 +300,8 @@ export default function Profile() {
                 aria-checked={useGroq}
                 aria-label="AI-assisted PDF parsing"
                 onClick={() => setUseGroq(!useGroq)}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
-                  useGroq ? 'bg-emerald-500' : 'bg-zinc-400 dark:bg-zinc-600'
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] focus-visible:ring-offset-2 ${
+                  useGroq ? 'bg-emerald-500' : 'bg-[var(--gf-control)]'
                 }`}
               >
                 <span
@@ -448,18 +448,18 @@ export default function Profile() {
                     }`}
                   >
                     <span className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${
-                      selected ? 'bg-violet-500 border-violet-500 text-white' : 'border-zinc-600'
+                      selected ? 'bg-violet-500 border-violet-500 text-white' : 'border-[var(--gf-control)]'
                     }`}>
                       {selected && <Check className="w-3 h-3" />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-white truncate">{repo.name}</span>
-                        {repo.fork && <span className="text-[10px] text-zinc-600">fork</span>}
+                        <span className="text-sm font-medium text-[var(--gf-brand)] truncate">{repo.name}</span>
+                        {repo.fork && <span className="text-[10px] text-[var(--gf-muted)]">fork</span>}
                         {alreadyAdded && <span className="text-[10px] text-emerald-500">in profile</span>}
                       </span>
-                      {repo.description && <span className="block text-xs text-zinc-500 mt-1">{repo.description}</span>}
-                      <span className="flex flex-wrap items-center gap-3 mt-2 text-[11px] text-zinc-600">
+                      {repo.description && <span className="block text-xs text-[var(--gf-text)] mt-1">{repo.description}</span>}
+                      <span className="flex flex-wrap items-center gap-3 mt-2 text-[11px] text-[var(--gf-muted)]">
                         {repo.language && <span>{repo.language}</span>}
                         {repo.topics.slice(0, 4).map((topic) => <span key={topic}>{topic}</span>)}
                         <span>★ {repo.stars}</span>
@@ -470,7 +470,7 @@ export default function Profile() {
                       target="_blank"
                       rel="noreferrer"
                       onClick={(event) => event.stopPropagation()}
-                      className="text-zinc-600 hover:text-white"
+                      className="text-[var(--gf-muted)] hover:text-[var(--gf-brand)]"
                       aria-label={`Open ${repo.name} on GitHub`}
                     >
                       <ExternalLink className="w-4 h-4" />

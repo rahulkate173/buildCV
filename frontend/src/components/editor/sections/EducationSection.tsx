@@ -10,24 +10,24 @@ function EduCard({ entry, index, onChange, onRemove }: {
   const [open, setOpen] = useState(index === 0)
   return (
     <div className="card overflow-hidden">
-      <button className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-white/3 transition-colors"
+      <button className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[var(--gf-hover)] transition-colors"
         onClick={() => setOpen(!open)}>
         <div>
-          <span className="text-sm font-medium text-white">
+          <span className="text-sm font-medium text-[var(--gf-brand)]">
             {entry.institution || `Education ${index + 1}`}
           </span>
-          {entry.degree && <span className="text-xs text-zinc-500 ml-2">· {entry.degree}</span>}
+          {entry.degree && <span className="text-xs text-[var(--gf-muted)] ml-2">· {entry.degree}</span>}
         </div>
         <div className="flex items-center gap-2">
           <button onClick={e => { e.stopPropagation(); onRemove(index) }}
-            className="text-zinc-600 hover:text-red-400 transition-colors p-1">
+            className="text-[var(--gf-muted)] hover:text-red-500 transition-colors p-1">
             <Trash2 className="w-3.5 h-3.5" />
           </button>
-          {open ? <ChevronUp className="w-4 h-4 text-zinc-500" /> : <ChevronDown className="w-4 h-4 text-zinc-500" />}
+          {open ? <ChevronUp className="w-4 h-4 text-[var(--gf-muted)]" /> : <ChevronDown className="w-4 h-4 text-[var(--gf-muted)]" />}
         </div>
       </button>
       {open && (
-        <div className="px-4 pb-4 space-y-3 border-t border-[#27272A]">
+        <div className="px-4 pb-4 space-y-3 border-t border-[var(--gf-line)]">
           <div className="grid grid-cols-2 gap-3 mt-3">
             <div className="col-span-2">
               <label className="label">Institution *</label>

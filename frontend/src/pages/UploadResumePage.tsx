@@ -41,8 +41,9 @@ function SectionCard({ icon: Icon, title, count, color, children }: {
   return (
     <div className="card overflow-hidden">
       <button
+        type="button"
         onClick={() => setOpen(o => !o)}
-        className={`w-full flex items-center gap-3 p-4 text-left hover:bg-white/3 transition-colors`}
+        className="w-full flex items-center gap-3 p-4 text-left hover:bg-[var(--gf-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)]"
       >
         <div className={`w-8 h-8 rounded-lg ${color} flex items-center justify-center flex-shrink-0`}>
           <Icon className="w-4 h-4" />
@@ -243,8 +244,8 @@ export default function UploadResumePage() {
           <button
             type="button"
             onClick={() => setUseGroq(!useGroq)}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
-              useGroq ? 'bg-[var(--gf-accent)]' : 'bg-zinc-500'
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] focus-visible:ring-offset-2 ${
+              useGroq ? 'bg-[var(--gf-accent)]' : 'bg-[var(--gf-control)]'
             }`}
             role="switch"
             aria-checked={useGroq}

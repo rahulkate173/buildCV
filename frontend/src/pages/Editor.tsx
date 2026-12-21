@@ -235,7 +235,7 @@ export default function Editor() {
   return (
     <main className="app-editor flex flex-col">
       {/* Editor toolbar */}
-      <div className="editor-toolbar border-b px-4 py-2 flex items-center gap-2">
+      <div className="editor-toolbar border-b px-4 py-2 flex flex-wrap items-center gap-2">
         <button onClick={() => navigate('/dashboard')} className="btn-ghost text-xs">
           <ChevronLeft className="w-3.5 h-3.5" /> Dashboard
         </button>
@@ -243,10 +243,10 @@ export default function Editor() {
 
         {isDirty && <span className="text-xs text-amber-400 font-mono">● unsaved</span>}
 
-        <button onClick={toggleCopilot} className={`btn-ghost text-xs ${showCopilot ? 'text-[var(--gf-accent)] bg-white/5' : ''}`}>
+        <button onClick={toggleCopilot} className={`btn-ghost text-xs ${showCopilot ? 'text-[var(--gf-accent)] bg-[var(--gf-accent-soft)]' : ''}`}>
           <MessageSquareText className="w-3.5 h-3.5" /> AI Copilot
         </button>
-        <button onClick={toggleAgentPanel} className={`btn-ghost text-xs ${showAgentPanel ? 'text-white bg-white/5' : ''}`}>
+        <button onClick={toggleAgentPanel} className={`btn-ghost text-xs ${showAgentPanel ? 'text-[var(--gf-accent)] bg-[var(--gf-accent-soft)]' : ''}`}>
           <Bot className="w-3.5 h-3.5" /> AI Studio
         </button>
         <button onClick={handleSave} disabled={saving} className="btn-ghost text-xs">
@@ -282,19 +282,25 @@ export default function Editor() {
           {/* Preview toolbar */}
           <div className="editor-preview-toolbar sticky top-0 z-10 border-b glass px-4 py-2 flex items-center gap-3">
             {hasLatex ? (
-              <div className="flex items-center gap-1 bg-white/5 rounded-lg p-0.5">
+              <div className="flex items-center gap-1 rounded-lg border border-[var(--gf-line)] bg-[var(--gf-surface)] p-0.5">
                 <button
+                  type="button"
                   onClick={() => setShowLatex(false)}
-                  className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md transition-colors ${
-                    !showLatex ? 'bg-white text-[#09090B] font-medium' : 'text-zinc-400 hover:text-white'
+                  className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] ${
+                    !showLatex
+                      ? 'bg-[var(--gf-accent)] text-white font-medium shadow-sm'
+                      : 'text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)]'
                   }`}
                 >
                   <FileText className="w-3 h-3" /> PDF Preview
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowLatex(true)}
-                  className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md transition-colors ${
-                    showLatex ? 'bg-white text-[#09090B] font-medium' : 'text-zinc-400 hover:text-white'
+                  className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] ${
+                    showLatex
+                      ? 'bg-[var(--gf-accent)] text-white font-medium shadow-sm'
+                      : 'text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)]'
                   }`}
                 >
                   <Code className="w-3 h-3" /> LaTeX Source
@@ -305,14 +311,17 @@ export default function Editor() {
             )}
             <div className="flex-1" />
             {!hasLatex && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-zinc-500 font-mono">Zoom</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-[var(--gf-muted)] font-mono">Zoom</span>
                 {[75, 85, 100].map((z) => (
                   <button
                     key={z}
+                    type="button"
                     onClick={() => setZoom(z)}
-                    className={`text-xs font-mono px-2 py-1 rounded transition-colors ${
-                      zoom === z ? 'bg-white text-[#09090B]' : 'text-zinc-500 hover:text-white'
+                    className={`text-xs font-mono px-2 py-1 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] ${
+                      zoom === z
+                        ? 'bg-[var(--gf-accent)] text-white font-semibold'
+                        : 'text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)]'
                     }`}
                   >
                     {z}%
