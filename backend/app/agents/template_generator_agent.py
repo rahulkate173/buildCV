@@ -709,16 +709,21 @@ async def _invoke_groq_vision_chat(
     last_exc: Optional[Exception] = None
 
     for model_name in models:
+        effective_max_tokens = 3072
         for attempt in range(1, 3):
             try:
+                vision_extra: dict[str, Any] = {}
+                if "qwen" in model_name.lower():
+                    vision_extra["reasoning_effort"] = "none"
                 chat = ChatGroq(
                     groq_api_key=api_key,
                     model_name=model_name,
                     base_url=base_url or "https://api.groq.com",
                     temperature=0.15,
-                    max_tokens=6144,
+                    max_tokens=effective_max_tokens,
                     max_retries=0,
                     timeout=timeout_secs,
+                    **vision_extra,
                 )
                 response = await asyncio.wait_for(chat.ainvoke(messages), timeout=timeout_secs + 5.0)
                 content = response.content
@@ -774,6 +779,8 @@ async def _invoke_groq_vision_chat(
                     raise GroqKeyBlockedError(reason) from exc
 
                 if transient and not model_missing and attempt < 2:
+                    if "request too large" in err_low or "output tokens" in err_low:
+                        effective_max_tokens = min(effective_max_tokens, 2048)
                     delay = compute_exponential_backoff(attempt, base_delay, max_delay, exc)
                     if delay > 0:
                         await asyncio.sleep(delay)
@@ -941,7 +948,7 @@ async def generate_latex_template_with_groq(
                         _SYSTEM_PROMPT,
                         user_prompt,
                         temperature=0.2,
-                        max_tokens=6144,
+                        max_tokens=3072,
                         agent_name="template_generator",
                     )
                 ctx = get_active_groq_context()
@@ -1028,7 +1035,7 @@ async def generate_latex_template_with_groq(
                             _REPAIR_SYSTEM_PROMPT,
                             repair_prompt,
                             temperature=0.1,
-                            max_tokens=6144,
+                            max_tokens=2048,
                             agent_name="template_generator_repair",
                         )
                     candidate = _sanitize_latex_template(repaired)
