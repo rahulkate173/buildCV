@@ -48,7 +48,6 @@ from app.services.template_loader import is_self_contained_latex
 logger = logging.getLogger(__name__)
 
 _VISION_GROQ_MODELS = (
-    "meta-llama/llama-4-scout-17b-16e-instruct",
     "qwen/qwen3.8-27b",
 )
 
@@ -756,6 +755,12 @@ async def _invoke_groq_vision_chat(
                     str(exc)[:180],
                 )
                 transient = is_transient_groq_error(exc)
+                err_low = str(exc).lower()
+                model_missing = (
+                    "model_not_found" in err_low
+                    or "does not exist" in err_low
+                    or "404" in err_low
+                )
                 is_blocked, error_code, reason = classify_gemini_error(exc)
                 if is_blocked and not transient:
                     await record_gemini_usage(
@@ -768,7 +773,7 @@ async def _invoke_groq_vision_chat(
                     )
                     raise GroqKeyBlockedError(reason) from exc
 
-                if transient and attempt < 2:
+                if transient and not model_missing and attempt < 2:
                     delay = compute_exponential_backoff(attempt, base_delay, max_delay, exc)
                     if delay > 0:
                         await asyncio.sleep(delay)

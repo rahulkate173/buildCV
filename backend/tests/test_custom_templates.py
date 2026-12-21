@@ -359,9 +359,9 @@ async def test_screenshot_uses_image_replication_prompt_parses_3_section_output_
     assert "2. The full .tex code, with no parts omitted" in sent_system_prompt
     assert "3. A short list of remaining differences from the original" in sent_system_prompt
 
-    # Verify vision model candidate list uses qwen/qwen3.8-27b instead of llama-4-maverick
-    assert "qwen/qwen3.8-27b" in template_generator_agent._VISION_GROQ_MODELS
-    assert "meta-llama/llama-4-maverick-17b-128e-instruct" not in template_generator_agent._VISION_GROQ_MODELS
+    # Verify vision model candidate list uses qwen/qwen3.8-27b instead of deprecated llama-4 models
+    assert template_generator_agent._VISION_GROQ_MODELS == ("qwen/qwen3.8-27b",)
+    assert template_generator_agent._candidate_vision_models(None) == ["qwen/qwen3.8-27b"]
     assert template_generator_agent._candidate_vision_models("qwen/qwen3.8-27b")[0] == "qwen/qwen3.8-27b"
 
     # Verify 3-section parsing & overflow repair worked
