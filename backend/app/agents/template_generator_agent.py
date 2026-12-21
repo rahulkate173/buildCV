@@ -49,7 +49,7 @@ logger = logging.getLogger(__name__)
 
 _VISION_GROQ_MODELS = (
     "meta-llama/llama-4-scout-17b-16e-instruct",
-    "meta-llama/llama-4-maverick-17b-128e-instruct",
+    "qwen/qwen3.8-27b",
 )
 
 _THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -648,7 +648,7 @@ def _candidate_vision_models(preferred: Optional[str]) -> list[str]:
     ordered: list[str] = []
     if preferred:
         low = preferred.lower()
-        if "llama-4" in low or "vision" in low:
+        if "llama-4" in low or "vision" in low or "qwen" in low:
             ordered.append(preferred)
     for model in _VISION_GROQ_MODELS:
         if model not in ordered:

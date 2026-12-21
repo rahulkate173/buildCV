@@ -272,7 +272,7 @@ async def test_generate_custom_template_from_screenshot_and_pdf_with_auto_repair
                         "tags": ["Minimal"],
                         "latex_source": _VALID_LATEX,
                     }),
-                    "meta-llama/llama-4-maverick-17b-128e-instruct",
+                    "qwen/qwen3.8-27b",
                 )
             ),
         ),
@@ -358,6 +358,11 @@ async def test_screenshot_uses_image_replication_prompt_parses_3_section_output_
     assert "1. The analysis" in sent_system_prompt
     assert "2. The full .tex code, with no parts omitted" in sent_system_prompt
     assert "3. A short list of remaining differences from the original" in sent_system_prompt
+
+    # Verify vision model candidate list uses qwen/qwen3.8-27b instead of llama-4-maverick
+    assert "qwen/qwen3.8-27b" in template_generator_agent._VISION_GROQ_MODELS
+    assert "meta-llama/llama-4-maverick-17b-128e-instruct" not in template_generator_agent._VISION_GROQ_MODELS
+    assert template_generator_agent._candidate_vision_models("qwen/qwen3.8-27b")[0] == "qwen/qwen3.8-27b"
 
     # Verify 3-section parsing & overflow repair worked
     assert "Page size: Letter" in body["analysis"]
