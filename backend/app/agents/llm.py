@@ -314,6 +314,19 @@ async def invoke_chat(
                         )
                         raise
 
+                    err_low = str(exc).lower()
+                    too_large = "request too large" in err_low or "413" in err_low
+                    if too_large:
+                        if model_idx < len(models) - 1:
+                            logger.info(
+                                "[GEN-TRACE] groq request too large for model=%s; switching immediately to fallback=%s",
+                                candidate_model,
+                                models[model_idx + 1],
+                            )
+                            break
+                        if "output tokens" in err_low and effective_max_tokens > 1536:
+                            effective_max_tokens = max(1024, effective_max_tokens // 2)
+
                     has_more_attempts = (attempt < trials) or (model_idx < len(models) - 1)
                     if has_more_attempts:
                         delay = compute_exponential_backoff(attempt, base_delay, max_delay, exc)
@@ -470,6 +483,7 @@ async def invoke_groq_chat(
 
     for model_idx, candidate_model in enumerate(models):
         trials = max_primary_trials if model_idx == 0 else 2
+        effective_max_tokens = max_tokens
         token = _active_groq_model_override.set(candidate_model)
         try:
             for attempt in range(1, trials + 1):
@@ -496,7 +510,7 @@ async def invoke_groq_chat(
                     }
                     groq_model = build_groq_chat_model(
                         temperature=temperature,
-                        max_tokens=max_tokens,
+                        max_tokens=effective_max_tokens,
                         model=candidate_model,
                     )
                     # Let invoke_groq_chat's async exponential backoff loop manage retries
@@ -586,6 +600,19 @@ async def invoke_groq_chat(
                             error_code=error_code,
                         )
                         raise
+
+                    err_low = str(exc).lower()
+                    too_large = "request too large" in err_low or "413" in err_low
+                    if too_large:
+                        if model_idx < len(models) - 1:
+                            logger.info(
+                                "[GEN-TRACE] groq request too large for model=%s; switching immediately to fallback=%s",
+                                candidate_model,
+                                models[model_idx + 1],
+                            )
+                            break
+                        if "output tokens" in err_low and effective_max_tokens > 1536:
+                            effective_max_tokens = max(1024, effective_max_tokens // 2)
 
                     has_more_attempts = (attempt < trials) or (model_idx < len(models) - 1)
                     if has_more_attempts:

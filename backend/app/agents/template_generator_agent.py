@@ -30,7 +30,7 @@ from app.agents.llm import (
 from app.core.config import get_settings
 from app.core.langsmith import configure_langsmith_env
 from app.services.latex_templates import get_template
-from app.services.pdf_service import compile_latex_to_pdf, validate_latex
+from app.services.pdf_service import compile_latex_to_pdf, get_pdf_page_count, validate_latex
 from app.services.secrets_service import (
     GroqKeyBlockedError,
     classify_gemini_error,
@@ -48,8 +48,7 @@ from app.services.template_loader import is_self_contained_latex
 logger = logging.getLogger(__name__)
 
 _VISION_GROQ_MODELS = (
-    "meta-llama/llama-4-scout-17b-16e-instruct",
-    "meta-llama/llama-4-maverick-17b-128e-instruct",
+    "qwen/qwen3.8-27b",
 )
 
 _THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -217,6 +216,67 @@ Strict LaTeX rules for `latex_source`:
 6. Output ONLY valid JSON — no markdown fences around the JSON, no commentary outside JSON.
 """
 
+_IMAGE_REPLICATION_SYSTEM_PROMPT = """\
+ROLE
+You are an expert LaTeX typesetter. Recreate the attached resume in LaTeX so the
+compiled PDF looks as close to identical to the original as possible. This is a
+replication task, not a redesign.
+
+STEP 1: ANALYZE (report this before writing code)
+- Page size, page count, and margins (top, bottom, left, right)
+- Column layout and width ratios
+- Fonts (or the closest free match), with sizes for name, headings, body and dates
+- Colors as HEX values
+- Header alignment, contact line layout, separators and icons
+- Section heading style (case, weight, rules, spacing above and below)
+- Entry layout (position of title, organization, location and dates)
+- Bullet symbol, indentation, line spacing and gaps between items
+Mark anything you are estimating.
+
+STEP 2: WRITE THE CODE
+- One complete, self-contained .tex file that compiles on Overleaf
+- State the compiler to use (pdfLaTeX, XeLaTeX or LuaLaTeX)
+- Use only standard TeX Live packages
+- Define reusable commands for headings, entries and bullets, so I can edit
+  content without touching the layout
+- Put colors, fonts and spacing settings together in the preamble
+- Keep all links clickable
+- Keep the text selectable and in correct reading order for ATS parsing
+
+CONTENT RULES
+- Copy all text exactly. Do not rewrite, summarize, correct, add or remove anything.
+- If you spot a typo, list it separately instead of fixing it.
+- If any text is unreadable, write [UNCLEAR] and do not guess.
+- Escape LaTeX special characters such as %, &, #, $ and _.
+
+STEP 3: VERIFY
+- If you can run code, compile the file, convert the PDF to an image, and compare
+  it side by side with the original. Fix differences and repeat until they match.
+- If you cannot run code, say so. Do not claim it compiles or matches.
+- Check that the page count matches and nothing overflows the margins.
+
+OUTPUT
+1. The analysis
+2. The full .tex code, with no parts omitted
+3. A short list of remaining differences from the original
+
+BUILDCV REUSABLE TEMPLATE REQUIREMENTS (MUST SATISFY IN STEP 2 `.tex` CODE):
+- Use pdfLaTeX (`\\documentclass[...]{article}` or `extarticle`) with ONLY standard TeX Live packages
+  (geometry, titlesec, xcolor, enumitem, hyperref, tabularx, multicol, array, lmodern, mathptmx,
+  helvet, palatino, fontenc, babel, fancyhdr, paracol). Never use `fontspec`, `\\includegraphics`,
+  `\\photo`, external `.cls`/`.sty` files, or `\\input{...}` (except `\\input{glyphtounicode}`).
+- Include these candidate placeholder tokens in the layout slots so BuildCV can populate user data:
+  `{{NAME}}`, `{{PHONE}}`, `{{EMAIL}}`, `{{LINKEDIN}}`, `{{GITHUB}}`, `{{EXTRA_LINKS}}`,
+  `{{PROFESSIONAL_SUMMARY_SECTION}}`, `{{EDUCATION_ENTRIES}}`, `{{EXPERIENCE_ENTRIES}}`,
+  `{{PROJECT_ENTRIES}}`, `{{SKILLS}}`, `{{LANGUAGES}}`, `{{CERTIFICATIONS_SECTION}}`,
+  `{{ACHIEVEMENTS_SECTION}}`.
+- Define `\\resumeSubheading`, `\\resumeProjectHeading`, `\\resumeItem`, `\\resumeSubHeadingListStart`,
+  `\\resumeSubHeadingListEnd`, `\\resumeItemListStart`, and `\\resumeItemListEnd` in the preamble
+  styled to match STEP 1 (fonts, HEX colors, rules, columns, spacing), and wrap
+  `{{EDUCATION_ENTRIES}}`, `{{EXPERIENCE_ENTRIES}}`, and `{{PROJECT_ENTRIES}}` inside
+  `\\resumeSubHeadingListStart ... \\resumeSubHeadingListEnd`.
+"""
+
 _REPAIR_SYSTEM_PROMPT = """\
 You are a LaTeX debugging specialist. Fix the pdflatex compilation error in the provided
 resume template while preserving its visual design and all `{{PLACEHOLDER}}` tokens.
@@ -319,8 +379,51 @@ def _strip_thinking(raw: str) -> str:
     return text
 
 
+def _infer_template_metadata(
+    latex_source: str,
+    analysis: str = "",
+    fallback_name: str = "",
+) -> dict[str, Any]:
+    """Infer concise template metadata when output follows the 3-section replication format."""
+    haystack = f"{analysis}\n{latex_source[:2500]}".lower()
+
+    is_two_col = any(tok in haystack for tok in ("two-column", "two column", "paracol", "multicol", "minipage"))
+    is_serif = any(tok in haystack for tok in ("mathptmx", "palatino", "serif", "academic", "times"))
+    is_sans = any(tok in haystack for tok in ("helvet", "sans-serif", "sans serif", "clean"))
+
+    if is_two_col:
+        tag = "Two-Column"
+        tags = ["Custom", "Two-Column", "Replicated"]
+    elif is_serif:
+        tag = "Classic"
+        tags = ["Custom", "Classic", "Serif"]
+    elif is_sans:
+        tag = "Modern"
+        tags = ["Custom", "Modern", "Minimal"]
+    else:
+        tag = "Custom"
+        tags = ["Custom", "Replicated", "LaTeX"]
+
+    hex_colors = re.findall(r"#[0-9A-Fa-f]{6}", f"{analysis}\n{latex_source[:2500]}")
+    non_bw = [c.upper() for c in hex_colors if c.upper() not in {"#000000", "#FFFFFF", "#111111"}]
+    color_note = f" with {non_bw[0]} accents" if non_bw else ""
+
+    layout_desc = "two-column" if is_two_col else "single-column"
+    font_desc = "serif" if is_serif else ("sans-serif" if is_sans else "clean")
+    name = fallback_name.strip() if fallback_name.strip() else (
+        f"Replicated {tag} Resume" if tag != "Custom" else "Replicated Resume Template"
+    )
+    description = f"Faithful {layout_desc} {font_desc} template{color_note} replicated from uploaded resume."
+    return {
+        "name": name,
+        "description": description,
+        "tag": tag,
+        "tags": tags,
+    }
+
+
 def _extract_template_payload(raw: str, fallback_name: str = "") -> dict[str, Any]:
-    """Parse Groq JSON output (or gracefully unwrap raw LaTeX if JSON was omitted)."""
+    """Parse Groq JSON output or 3-section (Analysis / .tex / Differences) output."""
     cleaned = _strip_thinking(raw)
 
     # 1. Try fenced JSON
@@ -345,22 +448,35 @@ def _extract_template_payload(raw: str, fallback_name: str = "") -> dict[str, An
         if isinstance(obj, dict) and obj.get("latex_source"):
             return obj
 
-    # 3. Fallback: Groq returned raw LaTeX directly
+    # 3. Extract 3-section replication output (1. Analysis, 2. .tex code, 3. Differences) or raw LaTeX
     m_tex = _LATEX_FENCE_RE.search(cleaned)
-    latex_candidate = m_tex.group(1).strip() if m_tex else cleaned
-    if "\\documentclass" in latex_candidate and "\\end{document}" in latex_candidate:
-        start = latex_candidate.find("\\documentclass")
-        end = latex_candidate.rfind("\\end{document}") + len("\\end{document}")
-        latex_candidate = latex_candidate[start:end].strip()
-        return {
-            "name": fallback_name or "Custom Groq Template",
-            "description": "Custom LaTeX resume template generated from your reference.",
-            "tag": "Custom",
-            "tags": ["Custom", "LaTeX"],
-            "latex_source": latex_candidate,
-        }
+    if m_tex:
+        latex_candidate = m_tex.group(1).strip()
+        pre_tex = cleaned[: m_tex.start()].strip()
+        post_tex = cleaned[m_tex.end() :].strip()
+    elif "\\documentclass" in cleaned and "\\end{document}" in cleaned:
+        start = cleaned.find("\\documentclass")
+        end = cleaned.rfind("\\end{document}") + len("\\end{document}")
+        latex_candidate = cleaned[start:end].strip()
+        pre_tex = cleaned[:start].strip()
+        post_tex = cleaned[end:].strip()
+    else:
+        raise ValueError("Groq response did not contain valid template JSON or LaTeX source.")
 
-    raise ValueError("Groq response did not contain valid template JSON or LaTeX source.")
+    if "\\documentclass" not in latex_candidate or "\\end{document}" not in latex_candidate:
+        raise ValueError("Groq response did not contain a complete LaTeX document.")
+
+    analysis = re.sub(r"^\s*(?:#+\s*)?(?:1\.\s*)?(?:the\s+)?analysis[:\s]*", "", pre_tex, flags=re.IGNORECASE).strip()
+    analysis = re.sub(r"(?:#+\s*)?(?:2\.\s*)?(?:the\s+)?full\s+\.tex\s+code.*$", "", analysis, flags=re.IGNORECASE | re.DOTALL).strip()
+    differences = re.sub(r"^\s*(?:#+\s*)?(?:3\.\s*)?(?:a\s+short\s+list\s+of\s+)?remaining\s+differences[^:\n]*[:\s]*", "", post_tex, flags=re.IGNORECASE).strip()
+
+    meta = _infer_template_metadata(latex_candidate, analysis, fallback_name)
+    return {
+        **meta,
+        "latex_source": latex_candidate,
+        "analysis": analysis,
+        "differences": differences,
+    }
 
 
 def _ensure_macro_definitions(latex_source: str) -> str:
@@ -379,7 +495,7 @@ def _ensure_macro_definitions(latex_source: str) -> str:
 
 
 def _validate_template_structure(latex_source: str) -> bool:
-    """Validate LaTeX template structure (allows {{PLACEHOLDER}} tokens)."""
+    """Validate LaTeX template structure (allows {{PLACEHOLDER}} tokens and escaped braces)."""
     if (
         "\\documentclass" not in latex_source
         or "\\begin{document}" not in latex_source
@@ -387,18 +503,32 @@ def _validate_template_structure(latex_source: str) -> bool:
     ):
         return False
     depth = 0
-    for ch in latex_source:
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-        if depth < 0:
-            return False
+    for line in latex_source.splitlines():
+        in_comment = False
+        escaped = False
+        for ch in line:
+            if in_comment:
+                continue
+            if escaped:
+                escaped = False
+                continue
+            if ch == "\\":
+                escaped = True
+                continue
+            if ch == "%":
+                in_comment = True
+                continue
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+            if depth < 0:
+                return False
     return depth == 0
 
 
 def _sanitize_latex_template(raw_latex: str) -> str:
-    """Normalize fences and guarantee self-contained structure."""
+    """Normalize fences and guarantee self-contained pdflatex structure."""
     text = _strip_thinking(raw_latex)
     text = re.sub(r"^```(?:latex|tex)?\s*", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\s*```$", "", text).strip()
@@ -407,6 +537,11 @@ def _sanitize_latex_template(raw_latex: str) -> str:
         start = text.find("\\documentclass")
         end = text.rfind("\\end{document}") + len("\\end{document}")
         text = text[start:end].strip()
+
+    # Replace accidental XeLaTeX/LuaLaTeX fontspec calls with standard pdflatex fontenc/lmodern
+    if "\\usepackage{fontspec}" in text or "\\usepackage[" in text and "fontspec" in text:
+        text = re.sub(r"\\usepackage(?:\[[^\]]*\])?\{fontspec\}\s*", "\\\\usepackage[T1]{fontenc}\n\\\\usepackage{lmodern}\n", text)
+        text = re.sub(r"\\set(?:main|sans|mono)font(?:\[[^\]]*\])?\{[^}]+\}\s*", "", text)
 
     text = _ensure_macro_definitions(text)
 
@@ -512,7 +647,7 @@ def _candidate_vision_models(preferred: Optional[str]) -> list[str]:
     ordered: list[str] = []
     if preferred:
         low = preferred.lower()
-        if "llama-4" in low or "vision" in low:
+        if "llama-4" in low or "vision" in low or "qwen" in low:
             ordered.append(preferred)
     for model in _VISION_GROQ_MODELS:
         if model not in ordered:
@@ -574,16 +709,21 @@ async def _invoke_groq_vision_chat(
     last_exc: Optional[Exception] = None
 
     for model_name in models:
+        effective_max_tokens = 3072
         for attempt in range(1, 3):
             try:
+                vision_extra: dict[str, Any] = {}
+                if "qwen" in model_name.lower():
+                    vision_extra["reasoning_effort"] = "none"
                 chat = ChatGroq(
                     groq_api_key=api_key,
                     model_name=model_name,
                     base_url=base_url or "https://api.groq.com",
                     temperature=0.15,
-                    max_tokens=4096,
+                    max_tokens=effective_max_tokens,
                     max_retries=0,
                     timeout=timeout_secs,
+                    **vision_extra,
                 )
                 response = await asyncio.wait_for(chat.ainvoke(messages), timeout=timeout_secs + 5.0)
                 content = response.content
@@ -620,6 +760,12 @@ async def _invoke_groq_vision_chat(
                     str(exc)[:180],
                 )
                 transient = is_transient_groq_error(exc)
+                err_low = str(exc).lower()
+                model_missing = (
+                    "model_not_found" in err_low
+                    or "does not exist" in err_low
+                    or "404" in err_low
+                )
                 is_blocked, error_code, reason = classify_gemini_error(exc)
                 if is_blocked and not transient:
                     await record_gemini_usage(
@@ -632,7 +778,9 @@ async def _invoke_groq_vision_chat(
                     )
                     raise GroqKeyBlockedError(reason) from exc
 
-                if transient and attempt < 2:
+                if transient and not model_missing and attempt < 2:
+                    if "request too large" in err_low or "output tokens" in err_low:
+                        effective_max_tokens = min(effective_max_tokens, 2048)
                     delay = compute_exponential_backoff(attempt, base_delay, max_delay, exc)
                     if delay > 0:
                         await asyncio.sleep(delay)
@@ -758,9 +906,11 @@ async def generate_latex_template_with_groq(
                 )
             if vision_image_bytes:
                 prompt_sections.append(
-                    "Inspect the attached resume image carefully (header alignment, columns, colors, "
-                    "typography, horizontal rules, section order, bullet styling) and generate a faithful "
-                    "self-contained pdflatex template JSON."
+                    "Follow ROLE, STEP 1: ANALYZE, STEP 2: WRITE THE CODE, CONTENT RULES, "
+                    "STEP 3: VERIFY, and OUTPUT using the attached resume image. Ensure the "
+                    "`.tex` code uses pdfLaTeX-compatible standard TeX Live packages and includes "
+                    "all required BuildCV `{{...}}` placeholders and `\\resumeSubheading` / "
+                    "`\\resumeProjectHeading` / `\\resumeItem` macro definitions."
                 )
             else:
                 prompt_sections.append(
@@ -774,7 +924,7 @@ async def generate_latex_template_with_groq(
                 image_b64, normalized_mime = _normalize_image_for_vision(vision_image_bytes)
                 try:
                     raw_output, model_used = await _invoke_groq_vision_chat(
-                        _SYSTEM_PROMPT,
+                        _IMAGE_REPLICATION_SYSTEM_PROMPT,
                         user_prompt,
                         image_b64=image_b64,
                         image_mime=normalized_mime,
@@ -798,7 +948,7 @@ async def generate_latex_template_with_groq(
                         _SYSTEM_PROMPT,
                         user_prompt,
                         temperature=0.2,
-                        max_tokens=4096,
+                        max_tokens=3072,
                         agent_name="template_generator",
                     )
                 ctx = get_active_groq_context()
@@ -825,6 +975,9 @@ async def generate_latex_template_with_groq(
             final_tags = ["Custom", *final_tags][:5]
         final_tag = str(payload.get("tag") or (final_tags[1] if len(final_tags) > 1 else "Custom")).strip()[:20]
 
+        analysis_text = str(payload.get("analysis") or "").strip()[:4000]
+        differences_text = str(payload.get("differences") or "").strip()[:2000]
+
         latex_source = _sanitize_latex_template(str(payload.get("latex_source") or ""))
         documentclass = _infer_documentclass(latex_source)
 
@@ -833,6 +986,12 @@ async def generate_latex_template_with_groq(
         compile_err = ""
         pdf_out: Optional[bytes] = None
         thumb_out: Optional[bytes] = None
+        page_count: Optional[int] = None
+
+        expects_multi_page = any(
+            tok in analysis_text.lower()
+            for tok in ("2 pages", "two pages", "page count: 2", "page count: 3", "3 pages")
+        )
 
         if compile_preview:
             for repair_round in range(3):
@@ -844,14 +1003,31 @@ async def generate_latex_template_with_groq(
                         fallback_image_bytes=vision_image_bytes,
                     )
                 )
-                if compiled_ok or not groq_available or repair_round >= 2:
+                page_count = get_pdf_page_count(pdf_out) if compiled_ok and pdf_out else None
+                overflow_pages = (
+                    compiled_ok
+                    and page_count is not None
+                    and page_count > 1
+                    and not expects_multi_page
+                )
+                if (compiled_ok and not overflow_pages) or not groq_available or repair_round >= 2:
                     break
-                # Only auto-repair actual LaTeX syntax errors, not upstream timeouts
-                if "timed out" in compile_err.lower() and "pdflatex exit" not in compile_err.lower():
+                # Only auto-repair actual LaTeX syntax errors or page overflow, not upstream timeouts
+                if (
+                    not overflow_pages
+                    and "timed out" in compile_err.lower()
+                    and "pdflatex exit" not in compile_err.lower()
+                ):
                     break
                 try:
+                    issue_desc = (
+                        f"Compiled PDF overflowed to {page_count} pages (expected 1 page). "
+                        "Tighten margins, vertical spacing, or font size slightly so it fits on 1 page without changing the layout design."
+                        if overflow_pages
+                        else f"pdflatex error:\n{compile_err[:800]}"
+                    )
                     repair_prompt = (
-                        f"pdflatex error:\n{compile_err[:800]}\n\n"
+                        f"{issue_desc}\n\n"
                         f"Template LaTeX to fix:\n```latex\n{latex_source}\n```"
                     )
                     with use_agent_name("template_generator_repair"):
@@ -859,7 +1035,7 @@ async def generate_latex_template_with_groq(
                             _REPAIR_SYSTEM_PROMPT,
                             repair_prompt,
                             temperature=0.1,
-                            max_tokens=4096,
+                            max_tokens=2048,
                             agent_name="template_generator_repair",
                         )
                     candidate = _sanitize_latex_template(repaired)
@@ -891,4 +1067,10 @@ async def generate_latex_template_with_groq(
             pdf_bytes=pdf_out,
             thumbnail_bytes=thumb_out,
             source_type=source_type,
+            extra_notes={
+                "analysis": analysis_text,
+                "differences": differences_text,
+                "page_count": page_count,
+                "compiler": "pdflatex",
+            },
         )

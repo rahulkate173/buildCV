@@ -900,6 +900,9 @@ export interface TemplateCatalogItem {
 export interface TemplateDetailResponse extends TemplateCatalogItem {
   latex_source: string
   sample_latex?: string
+  analysis?: string
+  differences?: string
+  page_count?: number | null
 }
 
 export const templatesApi = {

@@ -47,6 +47,9 @@ describe('Your Templates feature & template selection integration', () => {
       compiled_ok: true,
       model_used: 'llama-3.3-70b-versatile',
       latex_source: '\\documentclass{article}\\begin{document}{{NAME}}\\end{document}',
+      analysis: 'Page size: Letter, 1 page, single-column',
+      differences: 'Used lmodern as closest free match.',
+      page_count: 1,
     }
 
     const generateSpy = vi
@@ -81,10 +84,12 @@ describe('Your Templates feature & template selection integration', () => {
     expect(await screen.findByText(/Saved Custom Templates \(1\)/i)).toBeTruthy()
     expect(screen.getByRole('button', { name: /use in jd resume/i })).toBeTruthy()
 
-    // Inspect LaTeX Source tab
+    // Inspect LaTeX Source tab & layout analysis notes
     fireEvent.click(screen.getByRole('button', { name: /latex source/i }))
     const latexEditor = await screen.findByLabelText(/custom template latex source/i)
     expect((latexEditor as HTMLTextAreaElement).value).toContain('\\documentclass{article}')
+    expect(screen.getByText(/layout analysis & replication notes/i)).toBeTruthy()
+    expect(screen.getByText(/Page size: Letter, 1 page, single-column/i)).toBeTruthy()
   })
 
   it('exposes Your Templates option and preview inside ResumeFormatSelector and modal', async () => {
