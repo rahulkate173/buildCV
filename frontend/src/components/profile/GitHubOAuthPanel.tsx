@@ -262,7 +262,7 @@ export default function GitHubOAuthPanel({
               type="button"
               onClick={handleDisconnect}
               disabled={disconnecting}
-              className="btn-secondary text-xs text-red-300 hover:text-red-200 border-red-500/20"
+              className="btn-secondary text-xs text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-200 border-red-500/30"
             >
               {disconnecting ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -351,7 +351,7 @@ export default function GitHubOAuthPanel({
               href={status.revocation_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-zinc-400 hover:text-white underline underline-offset-4"
+              className="inline-flex items-center gap-1 text-[var(--gf-muted)] hover:text-[var(--gf-brand)] underline underline-offset-4"
             >
               Revoke in GitHub Settings <ExternalLink className="w-3 h-3" />
             </a>
@@ -492,7 +492,7 @@ export default function GitHubOAuthPanel({
                         href={repo.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-zinc-500 hover:text-white"
+                        className="text-[var(--gf-muted)] hover:text-[var(--gf-brand)]"
                         aria-label={`Open ${repo.full_name} on GitHub`}
                       >
                         <ExternalLink className="w-3.5 h-3.5" />

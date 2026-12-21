@@ -497,7 +497,7 @@ export default function Secrets() {
                   <button
                     type="button"
                     onClick={() => setShowKey((s) => !s)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white p-1"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--gf-muted)] hover:text-[var(--gf-brand)] p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)]"
                     aria-label={showKey ? 'Hide API key' : 'Show API key'}
                   >
                     {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -677,7 +677,7 @@ export default function Secrets() {
                   <button
                     type="button"
                     onClick={() => setGroqShowKey((s) => !s)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white p-1"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--gf-muted)] hover:text-[var(--gf-brand)] p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)]"
                     aria-label={groqShowKey ? 'Hide API key' : 'Show API key'}
                   >
                     {groqShowKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

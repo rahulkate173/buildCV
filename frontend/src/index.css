@@ -122,6 +122,10 @@
     background: var(--gf-accent-hover);
     border-color: #1e40af;
   }
+  .btn-primary:focus-visible {
+    outline: 2px solid var(--gf-accent);
+    outline-offset: 2px;
+  }
   .btn-primary:active:not(:disabled) {
     transform: translateY(1px);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2), 0 1px 0 #1e40af;
@@ -141,6 +145,10 @@
     background: var(--gf-hover);
     border-color: var(--gf-subtle);
   }
+  .btn-secondary:focus-visible {
+    outline: 2px solid var(--gf-accent);
+    outline-offset: 2px;
+  }
   .btn-secondary:active:not(:disabled) {
     transform: translateY(1px);
     box-shadow: 0 1px 0 rgba(17, 24, 39, 0.04);
@@ -148,12 +156,21 @@
 
   .btn-ghost {
     color: var(--gf-text);
+    background-color: transparent;
     @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg font-medium text-sm
-           transition-all duration-150 cursor-pointer;
+           transition-all duration-150 cursor-pointer
+           disabled:opacity-40 disabled:cursor-not-allowed;
   }
-  .btn-ghost:hover {
+  .btn-ghost:hover:not(:disabled) {
     color: var(--gf-ink);
     background: var(--gf-hover);
+  }
+  .btn-ghost:focus-visible {
+    outline: 2px solid var(--gf-accent);
+    outline-offset: 2px;
+  }
+  .btn-ghost:active:not(:disabled) {
+    background: var(--gf-pressed);
   }
 
   .input {
@@ -378,9 +395,17 @@
   white-space: nowrap;
   transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
-.landing-header-control:hover {
+.landing-header-control:hover:not(:disabled) {
   border-color: var(--landing-control);
   background: var(--landing-hover);
+}
+.landing-header-control:focus-visible {
+  outline: 2px solid var(--landing-accent);
+  outline-offset: 2px;
+}
+.landing-header-control:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .landing-header-control svg { width: 16px; height: 16px; }
 
@@ -403,10 +428,18 @@
   transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, border-color 150ms ease, box-shadow 120ms ease;
 }
 .landing-button svg { width: 15px; height: 15px; }
-.landing-button:hover { background: var(--landing-hover); border-color: var(--landing-subtle); }
-.landing-button:active {
+.landing-button:hover:not(:disabled) { background: var(--landing-hover); border-color: var(--landing-subtle); }
+.landing-button:focus-visible {
+  outline: 2px solid var(--landing-accent);
+  outline-offset: 2px;
+}
+.landing-button:active:not(:disabled) {
   transform: translateY(1px);
   box-shadow: 0 1px 0 rgba(17, 24, 39, 0.05);
+}
+.landing-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .landing-button.primary {
@@ -418,8 +451,8 @@
     0 2px 0 #1e40af,
     0 4px 10px rgba(37, 99, 235, 0.18);
 }
-.landing-button.primary:hover { background: var(--landing-accent-hover); border-color: #1e40af; }
-.landing-button.primary:active {
+.landing-button.primary:hover:not(:disabled) { background: var(--landing-accent-hover); border-color: #1e40af; }
+.landing-button.primary:active:not(:disabled) {
   transform: translateY(1px);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2), 0 1px 0 #1e40af;
 }
@@ -787,9 +820,10 @@ html.dark .app-frame::after {
 .app-editor .editor-preview-panel { background-color: var(--gf-surface-soft); }
 .app-editor .editor-tabbar { background-color: var(--gf-paper); border-color: var(--gf-line); }
 
-/* Keep legacy utility classes clean & readable in both light and dark modes */
-html.light .app-page [class~="text-white"],
-html.light .app-editor [class~="text-white"] { color: var(--gf-ink); }
+/* Keep legacy utility classes clean & readable in both light and dark modes,
+   without clobbering elements that intentionally use solid accent/dark/status backgrounds */
+html.light .app-page [class~="text-white"]:not(.btn-primary):not([class*="bg-[var(--gf-accent)]"]):not([class*="bg-emerald-"]):not([class*="bg-violet-"]):not([class*="bg-blue-"]):not([class*="bg-red-"]):not([class*="bg-black"]):not([class*="bg-gray-9"]),
+html.light .app-editor [class~="text-white"]:not(.btn-primary):not([class*="bg-[var(--gf-accent)]"]):not([class*="bg-emerald-"]):not([class*="bg-violet-"]):not([class*="bg-blue-"]):not([class*="bg-red-"]):not([class*="bg-black"]):not([class*="bg-gray-9"]) { color: var(--gf-ink); }
 html.light .app-page [class~="text-zinc-200"],
 html.light .app-editor [class~="text-zinc-200"] { color: #334155; }
 html.light .app-page [class~="text-zinc-300"],
@@ -807,7 +841,9 @@ html.light .app-editor [class~="bg-[#121215]"] { background-color: var(--gf-surf
 html.light .app-page [class~="bg-zinc-950"],
 html.light .app-editor [class~="bg-zinc-950"],
 html.light .app-page [class~="bg-zinc-900"],
-html.light .app-editor [class~="bg-zinc-900"] { background-color: var(--gf-surface-soft); }
+html.light .app-editor [class~="bg-zinc-900"],
+html.light .app-page [class~="bg-zinc-800"],
+html.light .app-editor [class~="bg-zinc-800"] { background-color: var(--gf-surface-soft); }
 html.light .app-page .border-white\/10,
 html.light .app-editor .border-white\/10,
 html.light .app-page .border-\[\#27272A\],

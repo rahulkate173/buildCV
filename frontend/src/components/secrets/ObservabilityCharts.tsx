@@ -130,15 +130,17 @@ export default function ObservabilityCharts({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="dashboard-kicker">OBSERVABILITY & QUOTA</span>
-          <h2 className="text-lg font-bold text-white mt-1">Token Consumption & Block Timeline</h2>
+          <h2 className="text-lg font-bold text-[var(--gf-brand)] mt-1">Token Consumption & Block Timeline</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#27272A] p-0.5 bg-[#09090B]">
+          <div className="inline-flex rounded-lg border border-[var(--gf-line)] p-0.5 bg-[var(--gf-paper)]">
             <button
               type="button"
               onClick={() => onScopeChange('all')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                scope === 'all' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-white'
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] ${
+                scope === 'all'
+                  ? 'bg-[var(--gf-accent)] text-white shadow-sm'
+                  : 'text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)]'
               }`}
             >
               All Keys
@@ -146,8 +148,10 @@ export default function ObservabilityCharts({
             <button
               type="button"
               onClick={() => onScopeChange('current')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                scope === 'current' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-white'
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] ${
+                scope === 'current'
+                  ? 'bg-[var(--gf-accent)] text-white shadow-sm'
+                  : 'text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)]'
               }`}
             >
               Current Key
@@ -176,11 +180,11 @@ export default function ObservabilityCharts({
             {formatNumber(summary?.current_key_tokens ?? 0)}
           </div>
           <div className="mt-2">
-            <div className="flex justify-between text-[11px] text-zinc-500 mb-1">
+            <div className="flex justify-between text-[11px] text-[var(--gf-muted)] mb-1">
               <span>Free-tier budget</span>
               <span className="font-mono">{summary?.quota_used_percent ?? 0}%</span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-[var(--gf-line)] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
                   (summary?.quota_used_percent ?? 0) >= 90 || summary?.key_status === 'blocked'
@@ -248,21 +252,23 @@ export default function ObservabilityCharts({
       <div className="card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-[var(--gf-brand)]">
               {chartMode === 'cumulative'
                 ? 'Cumulative Token Usage & Free-Tier Limit'
                 : 'Tokens Consumed & Blocked Events per Request'}
             </h3>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-[var(--gf-muted)] mt-0.5">
               Hover any point or bar to inspect token counts, active key, and exact block reason.
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-[#27272A] p-0.5 bg-[#09090B]">
+          <div className="inline-flex rounded-lg border border-[var(--gf-line)] p-0.5 bg-[var(--gf-paper)]">
             <button
               type="button"
               onClick={() => setChartMode('cumulative')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                chartMode === 'cumulative' ? 'bg-zinc-800 text-white' : 'text-zinc-500 hover:text-white'
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] ${
+                chartMode === 'cumulative'
+                  ? 'bg-[var(--gf-accent)] text-white shadow-sm'
+                  : 'text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)]'
               }`}
             >
               Cumulative
@@ -270,8 +276,10 @@ export default function ObservabilityCharts({
             <button
               type="button"
               onClick={() => setChartMode('per_request')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                chartMode === 'per_request' ? 'bg-zinc-800 text-white' : 'text-zinc-500 hover:text-white'
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] ${
+                chartMode === 'per_request'
+                  ? 'bg-[var(--gf-accent)] text-white shadow-sm'
+                  : 'text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)]'
               }`}
             >
               Per Request
@@ -591,7 +599,7 @@ export default function ObservabilityCharts({
                         )}
                       </span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+                    <div className="w-full h-2 rounded-full bg-[var(--gf-line)] overflow-hidden">
                       <div
                         className="h-full rounded-full bg-emerald-500"
                         style={{ width: `${pct}%` }}

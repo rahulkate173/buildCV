@@ -17,15 +17,22 @@ function TagInput({ label, tags, onAdd, onRemove, placeholder }: {
   return (
     <div>
       <label className="label">{label}</label>
-      <div className="flex flex-wrap gap-1.5 p-2 rounded-lg border border-[#27272A] bg-[#09090B] min-h-[42px] focus-within:border-zinc-500 transition-colors">
+      <div className="flex flex-wrap gap-1.5 p-2 rounded-lg border border-[var(--gf-control)] bg-[var(--gf-paper)] min-h-[42px] focus-within:border-[var(--gf-accent)] focus-within:ring-2 focus-within:ring-[var(--gf-accent)]/15 transition-all">
         {tags.map(t => (
-          <span key={t} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800 border border-[#27272A] text-xs text-white font-medium">
+          <span key={t} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[var(--gf-surface-soft)] border border-[var(--gf-line)] text-xs text-[var(--gf-ink)] font-medium">
             {t}
-            <button onClick={() => onRemove(t)} className="text-zinc-500 hover:text-white"><X className="w-3 h-3" /></button>
+            <button
+              type="button"
+              onClick={() => onRemove(t)}
+              aria-label={`Remove ${t}`}
+              className="inline-flex items-center justify-center rounded p-0.5 text-[var(--gf-muted)] hover:text-[var(--gf-ink)] hover:bg-[var(--gf-hover)] active:bg-[var(--gf-pressed)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)] transition-colors"
+            >
+              <X className="w-3 h-3" />
+            </button>
           </span>
         ))}
         <input
-          className="flex-1 min-w-24 bg-transparent text-sm text-white placeholder-zinc-600 outline-none"
+          className="flex-1 min-w-24 bg-transparent text-sm text-[var(--gf-ink)] placeholder:text-[var(--gf-muted)] outline-none"
           placeholder={placeholder}
           value={input}
           onChange={e => setInput(e.target.value)}
@@ -33,7 +40,7 @@ function TagInput({ label, tags, onAdd, onRemove, placeholder }: {
           onBlur={commit}
         />
       </div>
-      <p className="text-xs text-zinc-600 mt-1">Press Enter or comma to add</p>
+      <p className="text-xs text-[var(--gf-muted)] mt-1">Press Enter or comma to add</p>
     </div>
   )
 }

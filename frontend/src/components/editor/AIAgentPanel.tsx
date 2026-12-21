@@ -124,13 +124,13 @@ export default function AIAgentPanel({ onClose, pipelineLog }: { onClose: () => 
   ]
 
   return (
-    <div className="flex flex-col h-full bg-[#09090B] animate-slide-in-right">
+    <div className="flex flex-col h-full bg-[var(--gf-paper)] animate-slide-in-right">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[#27272A]">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--gf-line)]">
         <div className="flex items-center gap-2">
-          <Bot className="w-4 h-4 text-white" />
-          <span className="font-semibold text-sm text-white">AI Agent Studio</span>
-          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-[#27272A]">β</span>
+          <Bot className="w-4 h-4 text-[var(--gf-brand)]" />
+          <span className="font-semibold text-sm text-[var(--gf-brand)]">AI Agent Studio</span>
+          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--gf-surface)] text-[var(--gf-muted)] border border-[var(--gf-line)]">β</span>
         </div>
         <button onClick={onClose} className="btn-ghost w-8 h-8 p-0 justify-center"><X className="w-4 h-4" /></button>
       </div>
@@ -141,16 +141,17 @@ export default function AIAgentPanel({ onClose, pipelineLog }: { onClose: () => 
           {AGENTS.map(({ key, icon: Icon, label, desc }) => (
             <button
               key={key}
+              type="button"
               onClick={() => run(key)}
               disabled={loading}
               className={clsx(
-                'card p-3 text-left hover:border-zinc-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed',
-                activeAgent === key && 'border-zinc-500 bg-white/3'
+                'card p-3 text-left hover:border-[var(--gf-accent-border)] transition-all disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)]',
+                activeAgent === key && 'border-[var(--gf-accent)] bg-[var(--gf-accent-soft)]'
               )}
             >
-              <Icon className="w-4 h-4 text-white mb-2" />
-              <div className="text-xs font-medium text-white">{label}</div>
-              <div className="text-[10px] text-zinc-500 mt-0.5">{desc}</div>
+              <Icon className="w-4 h-4 text-[var(--gf-accent)] mb-2" />
+              <div className="text-xs font-medium text-[var(--gf-brand)]">{label}</div>
+              <div className="text-[10px] text-[var(--gf-muted)] mt-0.5">{desc}</div>
             </button>
           ))}
         </div>

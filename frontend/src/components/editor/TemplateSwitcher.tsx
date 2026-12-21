@@ -36,7 +36,7 @@ export default function TemplateSwitcher() {
 
   return (
     <div className="flex items-center gap-1 flex-wrap">
-      <span className="text-xs text-zinc-500 mr-1 font-mono">Template:</span>
+      <span className="text-xs text-[var(--gf-muted)] mr-1 font-mono">Template:</span>
       {RESUME_TEMPLATES.map(({ key, label, tag }) => (
         <button
           key={key}
@@ -44,16 +44,16 @@ export default function TemplateSwitcher() {
           id={`template-${key}`}
           onClick={() => setActiveTemplate(key)}
           className={clsx(
-            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all',
+            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)]',
             activeTemplate === key
-              ? 'bg-white text-[#09090B] font-semibold'
-              : 'text-zinc-500 hover:text-white hover:bg-white/5 border border-transparent hover:border-[#27272A]'
+              ? 'bg-[var(--gf-accent)] text-white font-semibold shadow-sm'
+              : 'text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)] border border-transparent hover:border-[var(--gf-line)]'
           )}
         >
           {label}
           <span className={clsx(
             'text-[9px] font-mono px-1 py-0.5 rounded',
-            activeTemplate === key ? 'bg-black/10 text-[#09090B]' : 'text-zinc-600'
+            activeTemplate === key ? 'bg-white/20 text-white' : 'text-[var(--gf-muted)]'
           )}>
             {tag}
           </span>
@@ -61,18 +61,18 @@ export default function TemplateSwitcher() {
       ))}
 
       {isOverleaf && activeMeta && (
-        <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-[#09090B] text-xs font-semibold">
+        <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--gf-accent)] text-white text-xs font-semibold">
           {activeMeta.label}
-          <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-black/10">
+          <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-white/20 text-white">
             p.{activeMeta.page}
           </span>
         </span>
       )}
 
       {isCustom && (
-        <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-[#09090B] text-xs font-semibold">
+        <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--gf-accent)] text-white text-xs font-semibold">
           {activeMeta?.label || 'Custom Template'}
-          <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-black/10">
+          <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-white/20 text-white">
             Yours
           </span>
         </span>
@@ -85,7 +85,7 @@ export default function TemplateSwitcher() {
           setModalCategory('all')
           setModalOpen(true)
         }}
-        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-[#27272A]"
+        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)] border border-transparent hover:border-[var(--gf-line)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)]"
         title="Preview active format"
       >
         <Eye className="w-3.5 h-3.5" />
@@ -99,7 +99,7 @@ export default function TemplateSwitcher() {
           setModalCategory('custom')
           setModalOpen(true)
         }}
-        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-[#27272A]"
+        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)] border border-transparent hover:border-[var(--gf-line)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)]"
         title="Browse Your Templates with preview"
       >
         <FolderHeart className="w-3.5 h-3.5" />
@@ -113,7 +113,7 @@ export default function TemplateSwitcher() {
           setModalCategory('all')
           setModalOpen(true)
         }}
-        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-[#27272A]"
+        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-[var(--gf-text)] hover:text-[var(--gf-brand)] hover:bg-[var(--gf-hover)] border border-transparent hover:border-[var(--gf-line)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gf-accent)]"
         title="Browse Overleaf CV formats"
       >
         <LayoutGrid className="w-3.5 h-3.5" />
